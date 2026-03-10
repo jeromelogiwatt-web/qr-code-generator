@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur QR — Étiquettes Stock</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap');
+
+    :root {
+      --bg: #f4f1eb;
+      --surface: #ffffff;
+      --border: #e0dbd0;
+      --accent: #1a1a2e;
+      --accent2: #e85d26;
+      --text: #1a1a2e;
+      --muted: #8a8578;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── SCREEN UI ── */
+    .screen {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--accent);
+    }
+    .header-left h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .header-left h1 span { color: var(--accent2); }
+    .header-left p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .btn-print {
+      padding: 12px 24px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-print:hover { background: var(--accent2); transform: translateY(-1px); }
+
+    /* ── INPUT ZONE ── */
+    .input-zone {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+    .input-zone label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+    .input-zone input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-zone input:focus { border-color: var(--accent); }
+    .input-zone input::placeholder { color: var(--muted); }
+    .btn-add {
+      padding: 12px 20px;
+      background: var(--accent2);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+    .btn-add:hover { opacity: .9; }
+
+    .textarea-zone {
+      margin-top: 14px;
+    }
+    .textarea-zone textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      resize: vertical;
+      min-height: 80px;
+      transition: border-color .2s;
+    }
+    .textarea-zone textarea:focus { border-color: var(--accent); }
+    .textarea-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .btn-import {
+      margin-top: 10px;
+      padding: 10px 18px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-import:hover { opacity: .9; }
+
+    /* ── PREVIEW GRID ── */
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .preview-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .btn-clear {
+      font-size: 12px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-clear:hover { color: var(--accent2); }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .qr-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: all .2s;
+    }
+    .qr-card:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+    .qr-canvas { width: 120px !important; height: 120px !important; }
+    .qr-ref {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text);
+      text-align: center;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+    .btn-remove {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+      line-height: 1;
+    }
+    .btn-remove:hover { background: var(--accent2); color: #fff; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* ── PRINT STYLES ── */
+    @media print {
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; }
+      .screen { padding: 0; max-width: 100%; }
+      header, .input-zone, .preview-header { display: none !important; }
+      .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding: 8px;
+      }
+      .qr-card {
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 12px 8px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .btn-remove { display: none !important; }
+      .qr-canvas { width: 100px !important; height: 100px !important; }
+      .qr-ref { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="screen">
+
+  <header>
+    <div class="header-left">
+      <h1>QR <span>Étiquettes</span></h1>
+      <p>Générez et imprimez vos étiquettes étagères</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">
+      🖨️ Imprimer
+    </button>
+  </header>
+
+  <div class="input-zone">
+    <label>Ajouter une référence</label>
+    <div class="input-row">
+      <input type="text" id="ref-input" placeholder="Ex: PV-SOLA-ON-SE10000H-RWSKBF57" />
+      <button class="btn-add" onclick="ajouterRef()">+ Ajouter</button>
+    </div>
+    <div class="textarea-zone">
+      <label style="margin-top:16px;">Importer plusieurs références (une par ligne)</label>
+      <textarea id="bulk-input" placeholder="PV-SOLA-ON-SE10000H-RWSKBF57&#10;REF-ARTICLE-002&#10;REF-ARTICLE-003"></textarea>
+      <div class="textarea-hint">Collez votre liste de références, une par ligne</div>
+      <button class="btn-import" onclick="importerRefs()">Importer la liste</button>
+    </div>
+  </div>
+
+  <div class="preview-header">
+    <div class="preview-title" id="preview-count">0 étiquette</div>
+    <button class="btn-clear" onclick="toutEffacer()">Tout effacer</button>
+  </div>
+
+  <div class="preview-grid" id="preview-grid">
+    <div class="empty-state">Ajoutez des références ci-dessus pour générer les QR codes</div>
+  </div>
+
+</div>
+
+<script>
+  let refs = [];
+
+  // Pré-charger les exemples
+  window.onload = () => {
+    ['PV-SOLA-ON-SE10000H-RWSKBF57', 'PV-SOLA-ON-SE10000H-RWSKBF58'].forEach(r => ajouterRefSilent(r));
+    renderGrid();
+  };
+
+  function ajouterRef() {
+    const input = document.getElementById('ref-input');
+    const val = input.value.trim().toUpperCase();
+    if (!val) return;
+    if (refs.includes(val)) { alert('Cette référence est déjà dans la liste.'); return; }
+    refs.push(val);
+    input.value = '';
+    renderGrid();
+  }
+
+  function ajouterRefSilent(val) {
+    val = val.trim().toUpperCase();
+    if (val && !refs.includes(val)) refs.push(val);
+  }
+
+  function importerRefs() {
+    const textarea = document.getElementById('bulk-input');
+    const lines = textarea.value.split('\n').map(l => l.trim().toUpperCase()).filter(l => l);
+    let added = 0;
+    lines.forEach(ref => {
+      if (ref && !refs.includes(ref)) { refs.push(ref); added++; }
+    });
+    textarea.value = '';
+    renderGrid();
+    if (added > 0) showToast(`${added} référence(s) importée(s)`);
+  }
+
+  function supprimerRef(ref) {
+    refs = refs.filter(r => r !== ref);
+    renderGrid();
+  }
+
+  function toutEffacer() {
+    if (refs.length === 0) return;
+    if (confirm('Effacer toutes les étiquettes ?')) { refs = []; renderGrid(); }
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('preview-grid');
+    const count = document.getElementById('preview-count');
+    count.textContent = refs.length + ' étiquette' + (refs.length > 1 ? 's' : '');
+
+    if (refs.length === 0) {
+      grid.innerHTML = '<div class="empty-state">Ajoutez des références ci-dessus pour générer les QR codes</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    refs.forEach(ref => {
+      const card = document.createElement('div');
+      card.className = 'qr-card';
+      card.innerHTML = `
+        <button class="btn-remove" onclick="supprimerRef('${ref}')" title="Supprimer">✕</button>
+        <div id="qr-${ref.replace(/[^a-zA-Z0-9]/g, '_')}"></div>
+        <div class="qr-ref">${ref}</div>
+      `;
+      grid.appendChild(card);
+
+      // Générer le QR code
+      setTimeout(() => {
+        const containerId = 'qr-' + ref.replace(/[^a-zA-Z0-9]/g, '_');
+        new QRCode(document.getElementById(containerId), {
+          text: ref,
+          width: 120,
+          height: 120,
+          colorDark: '#1a1a2e',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }, 0);
+    });
+  }
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-family:DM Sans,sans-serif;z-index:999;';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+  }
+
+  // Entrée clavier
+  document.getElementById('ref-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') ajouterRef();
+  });
+</script>
+</body>
+</html>
