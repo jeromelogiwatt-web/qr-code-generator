@@ -276,12 +276,12 @@
   <div class="input-zone">
     <label>Ajouter une référence</label>
     <div class="input-row">
-      <input type="text" id="ref-input" placeholder="Ex: PV-SOLA-ON-SE10000H-RWSKBF57" />
+      <input type="text" id="ref-input" placeholder="Ex: REF-ARTICLE-001" />
       <button class="btn-add" onclick="ajouterRef()">+ Ajouter</button>
     </div>
     <div class="textarea-zone">
       <label style="margin-top:16px;">Importer plusieurs références (une par ligne)</label>
-      <textarea id="bulk-input" placeholder="PV-SOLA-ON-SE10000H-RWSKBF57&#10;REF-ARTICLE-002&#10;REF-ARTICLE-003"></textarea>
+      <textarea id="bulk-input" placeholder="REF-ARTICLE-001&#10;REF-ARTICLE-002&#10;REF-ARTICLE-003"></textarea>
       <div class="textarea-hint">Collez votre liste de références, une par ligne</div>
       <button class="btn-import" onclick="importerRefs()">Importer la liste</button>
     </div>
@@ -301,9 +301,7 @@
 <script>
   let refs = [];
 
-  // Pré-charger les exemples
   window.onload = () => {
-    ['PV-SOLA-ON-SE10000H-RWSKBF57', 'PV-SOLA-ON-SE10000H-RWSKBF58'].forEach(r => ajouterRefSilent(r));
     renderGrid();
   };
 
